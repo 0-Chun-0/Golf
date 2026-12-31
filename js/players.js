@@ -35,7 +35,8 @@ export class PlayerManager {
         pos: [p.pos.x, p.pos.y, p.pos.z],
         zone: p.zone, strokes: p.strokes, finished: p.finished,
         scoresByHole: { ...p.scoresByHole },
-        clubs: p.clubs
+        clubs: p.clubs,
+        bag: p.bag
       })),
       activeIdx: this.activeIdx,
       honor: this.honorOrder.map(id => this.players.findIndex(p => p.id === id)).filter(i => i >= 0)
@@ -78,6 +79,7 @@ export class PlayerManager {
       finished: false,
       scoresByHole: {},
       clubs: {},
+      bag: null, // identifiants des clubs du sac (null = tous)
       mesh,
       label
     };
@@ -120,7 +122,9 @@ export class PlayerManager {
       saved.forEach((s, idx) => {
         const name = String(s.name || `Joueur ${idx + 1}`).trim().slice(0, 18) || `Joueur ${idx + 1}`;
         const color = /^#[0-9a-fA-F]{6}$/.test(s.color) ? s.color : PLAYER_PALETTE[idx % PLAYER_PALETTE.length];
-        this.players.push(this.createObject(name, color));
+        const p = this.createObject(name, color);
+        if (Array.isArray(s.bag)) p.bag = s.bag.filter(id => typeof id === 'string');
+        this.players.push(p);
       });
     } else {
       this.players.push(this.createObject('Joueur 1', PLAYER_PALETTE[0]));
@@ -171,12 +175,13 @@ export class PlayerManager {
     return candidates[0].idx;
   }
 
-  addPlayer(rawName, hole, startY) {
+  addPlayer(rawName, bag, hole, startY) {
     const name = rawName.trim() || `Joueur ${this.players.length + 1}`;
     const used = new Set(this.players.map(p => p.color));
     const color = PLAYER_PALETTE.find(c => !used.has(c)) || PLAYER_PALETTE[this.players.length % PLAYER_PALETTE.length];
     const startVec = hole ? new THREE.Vector3(hole.start.x, startY, hole.start.z) : new THREE.Vector3(0, BALL_RADIUS, 0);
     const p = this.createObject(name.slice(0, 18), color, startVec);
+    p.bag = bag;
     this.players.push(p);
     this.honorOrder.push(p.id);
     return p;
@@ -285,6 +290,7 @@ export class PlayerManager {
         <button class="color-btn" data-color="${idx}" title="Changer la couleur" style="background:${p.color}"></button>
         <span class="player-row-name">${escapeHtml(p.name)}</span>
         <span class="player-row-info">${info}</span>
+        <button class="btn-small" data-edit="${idx}">Clubs</button>
         ${!p.finished ? `<button class="btn-small" data-play="${idx}">Jouer</button>` : ''}
         <button class="btn-del" data-del="${idx}" ${this.players.length <= 1 || callbacks.isBusy() ? 'disabled' : ''}>✕</button>
       </div>`;
@@ -299,6 +305,10 @@ export class PlayerManager {
         this.refreshVisual(p);
         callbacks.onChange();
       });
+    });
+
+    listEl.querySelectorAll('[data-edit]').forEach(btn => {
+      btn.addEventListener('click', () => callbacks.onEdit(parseInt(btn.dataset.edit, 10)));
     });
 
     listEl.querySelectorAll('[data-play]').forEach(btn => {

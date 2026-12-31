@@ -968,6 +968,10 @@ export class CourseManager {
     // Green absent des données : on en crée un rond autour du drapeau
     const flagOnGreen = this.activeHoleFeatures.some(f => f.type === 'green' && pointInRing(hole.end.x, hole.end.z, f.outer));
     const hasGreen = this.activeHoleFeatures.some(f => f.type === 'green');
+    // Les greens d'entraînement voisins ne terminent pas le trou
+    if (flagOnGreen) {
+      this.activeHoleFeatures = this.activeHoleFeatures.filter(f => f.type !== 'green' || pointInRing(hole.end.x, hole.end.z, f.outer));
+    }
     if (!flagOnGreen && !hasGreen) {
       const outer = [];
       for (let i = 0; i < 28; i++) {

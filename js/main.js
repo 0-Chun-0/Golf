@@ -5,7 +5,7 @@ import { GRAVITY, FIXED_DT, SURFACE_PROPS, parseShot, parseValue, buildShot, aut
 import { CourseManager, BALL_RADIUS, SURFACE_TOP, disposeGroup } from './courses.js';
 import { PlayerManager, escapeHtml } from './players.js';
 import { COURSES } from './catalog.js';
-import { CLUBS, recordShot, clubStats, suggestClub, longestShot } from './clubs.js';
+import { CLUBS, DEFAULT_BAG, MAX_BAG, bagOf, recordShot, clubStats, suggestClub, longestShot } from './clubs.js';
 import { CHIP_ZONE, CHIP_TARGET, chipResult, chipError, matchStatus, rulesHtml } from './rules.js';
 import { scanFile } from './scan.js';
 import { play, unlockSound, toggleSound, soundOn } from './sound.js';
@@ -479,9 +479,10 @@ function renderClubs(p, dist) {
   const tip = document.getElementById('btn-club-tip');
   const chosen = sel.value;
   const stats = p ? Object.fromEntries(clubStats(p).map(c => [c.id, c])) : {};
-  sel.replaceChildren(new Option('Club joué : non précisé', ''), ...CLUBS.map(([id, name]) =>
+  sel.replaceChildren(new Option('Club joué : non précisé', ''), ...(p ? bagOf(p) : CLUBS).map(([id, name]) =>
     new Option(stats[id] ? `${name} · ${Math.round(stats[id].total)} m` : name, id)));
   sel.value = chosen;
+  if (sel.selectedIndex < 0) sel.value = '';
   const best = p && !p.finished ? suggestClub(p, dist) : null;
   tip.hidden = !best;
   if (best) {
@@ -902,6 +903,7 @@ function refreshPlayersModal() {
         switchToPlayer(idx, true);
         closeModals();
       },
+      onEdit: idx => openEditor(playerMgr.players[idx]),
       onDelete: () => {
         undoStack = [];
         refreshUndoButton();
@@ -937,15 +939,51 @@ function showHoleSummary() {
   document.getElementById('summary-modal').classList.add('open');
 }
 
-function handleAddPlayer() {
-  const inp = document.getElementById('new-player-name');
-  playerMgr.addPlayer(inp.value, course.currentHole, SURFACE_TOP.tee + BALL_RADIUS);
-  inp.value = '';
-  undoStack = [];
-  refreshUndoButton();
-  if (!anim) saveGame();
-  syncVisuals();
-  drawMinimap();
+// Fiche joueur : même fenêtre pour créer et pour modifier
+let editing = null;
+
+function countBag() {
+  const n = document.querySelectorAll('#bag-list input:checked').length;
+  const el = document.getElementById('bag-count');
+  el.textContent = !n ? 'aucun coché = tous proposés' : `${n} coché${n > 1 ? 's' : ''}${n > MAX_BAG ? ` (${MAX_BAG} maximum au golf)` : ''}`;
+  el.classList.toggle('over', n > MAX_BAG);
+}
+
+function openEditor(player = null) {
+  editing = player;
+  const checked = player ? (player.bag || []) : DEFAULT_BAG;
+  document.getElementById('editor-title').textContent = player ? 'Modifier le joueur' : 'Nouveau joueur';
+  document.getElementById('player-name').value = player ? player.name : '';
+  document.getElementById('bag-list').innerHTML = CLUBS.map(([id, name]) =>
+    `<label><input type="checkbox" value="${id}" ${checked.includes(id) ? 'checked' : ''} /> ${name}</label>`).join('');
+  countBag();
+  document.getElementById('editor-modal').classList.add('open');
+  document.querySelector('#editor-modal .modal-card').scrollTop = 0;
+}
+
+function closeEditor() {
+  document.getElementById('editor-modal').classList.remove('open');
+  editing = null;
+}
+
+function saveEditor() {
+  const name = document.getElementById('player-name').value.trim();
+  const bag = [...document.querySelectorAll('#bag-list input:checked')].map(i => i.value);
+  if (editing) {
+    if (name) editing.name = name;
+    editing.bag = bag.length ? bag : null;
+    playerMgr.refreshVisual(editing);
+  } else {
+    playerMgr.addPlayer(name, bag.length ? bag : null, course.currentHole, SURFACE_TOP.tee + BALL_RADIUS);
+    undoStack = [];
+    refreshUndoButton();
+  }
+  closeEditor();
+  if (!anim) {
+    saveGame();
+    syncVisuals();
+    updateAimAndCamera(false);
+  }
   refreshPlayersModal();
 }
 
@@ -1057,7 +1095,9 @@ const shotEntry = (() => {
   return {
     read,
     get: () => ({ values: { ...values }, line: lineInput.value, club: clubSelect.value }),
-    set: entry => { Object.assign(values, entry.values); lineInput.value = entry.line; clubSelect.value = entry.club; select(null); },
+    set: entry => { Object.assign(values, entry.values); lineInput.value = entry.line; clubSelect.value = entry.club;
+      if (clubSelect.selectedIndex < 0) clubSelect.value = '';
+      select(null); },
     clear: () => {
       ORDER.forEach(k => { values[k] = ''; els[k].classList.remove('missing'); });
       lineInput.value = '';
@@ -1222,8 +1262,15 @@ document.getElementById('btn-players').addEventListener('click', () => {
   document.getElementById('players-modal').classList.add('open');
 });
 document.getElementById('btn-close-players').addEventListener('click', closeModals);
-document.getElementById('btn-add-player').addEventListener('click', handleAddPlayer);
-document.getElementById('new-player-name').addEventListener('keydown', e => { if (e.key === 'Enter') handleAddPlayer(); });
+document.getElementById('btn-new-player').addEventListener('click', () => openEditor());
+document.getElementById('btn-editor-cancel').addEventListener('click', closeEditor);
+document.getElementById('btn-editor-save').addEventListener('click', saveEditor);
+document.getElementById('player-name').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+document.getElementById('bag-list').addEventListener('change', countBag);
+document.getElementById('btn-bag-none').addEventListener('click', () => {
+  document.querySelectorAll('#bag-list input').forEach(i => { i.checked = false; });
+  countBag();
+});
 document.getElementById('players-modal').addEventListener('click', e => { if (e.target.id === 'players-modal') closeModals(); });
 
 document.getElementById('btn-close-summary').addEventListener('click', closeModals);
@@ -1441,3 +1488,15 @@ playerMgr.init(savedGame?.players);
 updateViewOffset();
 loadCourse(savedGame?.courseId || COURSES[0].id, savedGame);
 animate();
+
+// Jeu sans réseau : le téléphone garde une copie du jeu et des parcours
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const offline = document.getElementById('offline-status');
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data?.offlineReady) offline.textContent = '✓ Jeu et parcours enregistrés : jouable sans réseau.';
+  });
+  navigator.serviceWorker.register('./sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then(reg => reg.active.postMessage({ courses: [...new Set(COURSES.map(c => c.url))] }))
+    .catch(err => console.warn('Mode sans réseau indisponible', err));
+}
