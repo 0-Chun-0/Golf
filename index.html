@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Golf 3D Trackman</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <div id="top-bar">
+    <select id="course-select"></select>
+    <select id="hole-select"><option value="0">Trou 1</option></select>
+    <div class="hud-badge">Drapeau : <span id="dist-flag">--</span> m</div>
+    <div class="hud-badge">Coups : <span id="strokes">0</span></div>
+    <div class="spacer"></div>
+    <button id="btn-players" class="btn-small">👥 Joueurs (1)</button>
+  </div>
+
+  <!-- Mini-carte, pastilles joueurs, boutons de vue -->
+  <div id="mid-hud">
+    <div id="minimap-wrap">
+      <canvas id="minimap" width="112" height="164"></canvas>
+      <div id="minimap-meta">Plan du trou</div>
+    </div>
+
+    <div id="players-hud"></div>
+
+    <div id="view-tools">
+      <button id="btn-cam" class="btn-small">Vue haute</button>
+      <button id="btn-isolate" class="btn-small btn-toggle active">Trou seul</button>
+      <button id="btn-rules" class="btn-small">Règles</button>
+      <button id="btn-reset" class="btn-small">Reset</button>
+    </div>
+  </div>
+
+  <!-- Panneau de contrôle Trackman -->
+  <div id="panel">
+    <div id="turn-line">
+      <div id="active-turn-badge">
+        <span class="p-dot" id="turn-dot"></span>
+        <span id="turn-text">Joueur 1 · Coup #1</span>
+      </div>
+      <div id="status">Choisis un trou et recopie ton écran Trackman</div>
+    </div>
+
+    <div id="chip-banner" hidden></div>
+
+    <!-- Cases dans l'ordre de l'écran Trackman Range -->
+    <div id="fields">
+      <button class="field" data-field="carry"><span>Portée</span><b></b><i>m</i></button>
+      <button class="field" data-field="total"><span>Total</span><b></b><i>m</i></button>
+      <button class="field" data-field="apex"><span>Apex</span><b></b><i>m</i></button>
+      <button class="field" data-field="dir"><span>Dir. init.</span><b></b><i>°</i></button>
+      <button class="field" data-field="side"><span>Dispersion</span><b></b><i>m</i></button>
+    </div>
+
+    <div id="keypad" hidden>
+      <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button><button data-key="back" class="k-alt" aria-label="Effacer">⌫</button>
+      <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button><button data-key="G" class="k-side">G</button>
+      <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button><button data-key="D" class="k-side">D</button>
+      <button data-key="hide" class="k-alt" aria-label="Fermer le clavier">▼</button><button data-key="0">0</button><button data-key=",">,</button><button data-key="next" class="k-next">Suivant</button>
+    </div>
+
+    <div class="row" id="line-row" hidden>
+      <input id="shot-input" type="text" autocomplete="off" placeholder="Total Carry Side Curve Apex (ex: 165 152 -6 4 24)" />
+    </div>
+
+    <div class="row club-row">
+      <select id="club-select" aria-label="Club joué"></select>
+      <button id="btn-club-tip" class="btn-small" hidden></button>
+    </div>
+
+    <div class="row">
+      <button id="btn-undo" disabled>↶ Annuler</button>
+      <button id="btn-trace">Tracer le coup</button>
+    </div>
+    <div class="row aim-row">
+      <div class="aim-controls">
+        <button id="btn-left" class="btn-small">◀ G</button>
+        <span id="aim-label">0°</span>
+        <button id="btn-right" class="btn-small">D ▶</button>
+        <button id="btn-route" class="btn-small">Parcours</button>
+        <button id="btn-center" class="btn-small">Drapeau</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Joueurs & Carte de score -->
+  <div id="players-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>👥 Joueurs & Carte de score</h2>
+        <button id="btn-close-players" class="btn-small">Fermer</button>
+      </div>
+      <label class="option-row"><input type="checkbox" id="opt-putts" checked /> Compter les putts automatiquement</label>
+      <label class="option-row"><input type="checkbox" id="opt-chip" checked /> Petit jeu : jouer le coup de rattrapage (sinon coups ajoutés d'office)</label>
+      <div class="row">
+        <button id="btn-sound" class="btn-small">Son : activé</button>
+        <button id="btn-line" class="btn-small btn-toggle">Saisie sur une ligne</button>
+      </div>
+
+      <div class="section-title">Ajouter un joueur</div>
+      <div class="add-player-row">
+        <input id="new-player-name" type="text" maxlength="18" placeholder="Ex : Lucas, Sarah..." />
+        <button id="btn-add-player">+ Ajouter</button>
+      </div>
+
+      <div class="section-title">Joueurs sur le trou actuel</div>
+      <div id="players-list" class="player-list"></div>
+
+      <div class="section-title" id="bag-title">Sac de clubs</div>
+      <div id="bag-wrap" class="scorecard-wrap"></div>
+
+      <div class="section-title">Carte de score (parcours en cours)</div>
+      <div id="match-status" class="match-status" hidden></div>
+      <div id="scorecard-wrap" class="scorecard-wrap"></div>
+      <div class="modal-actions"><button id="btn-new-game" class="btn-small">Nouvelle partie (efface les scores)</button></div>
+    </div>
+  </div>
+
+  <!-- Modale Règles -->
+  <div id="rules-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Règles du jeu</h2>
+        <button id="btn-close-rules" class="btn-small">Fermer</button>
+      </div>
+      <div id="rules-body"></div>
+    </div>
+  </div>
+
+  <!-- Modale Fin du trou -->
+  <div id="summary-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="summary-title">Trou terminé !</h2>
+        <button id="btn-close-summary" class="btn-small">Fermer</button>
+      </div>
+      <div id="summary-match" class="match-status" hidden></div>
+      <div id="summary-body" class="scorecard-wrap"></div>
+      <div class="modal-actions">
+        <button id="btn-summary-undo" class="btn-small">↶ Annuler le dernier coup</button>
+        <button id="btn-replay-hole" class="btn-small">Rejouer ce trou</button>
+        <button id="btn-next-hole" class="btn-primary">Trou suivant ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
