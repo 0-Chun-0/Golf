@@ -18,7 +18,6 @@ export const COURSES = [
   { group: 'Golf de Lésigny', url: LESIGNY, loop: 'Blanc', label: 'Lésigny · Blanc' },
   { group: 'Golf de Lésigny', url: LESIGNY, loop: 'Jaune', label: 'Lésigny · Jaune' },
   { group: 'Golf de Lésigny', url: LESIGNY, loop: 'Orange', label: 'Lésigny · Orange' },
-  { group: 'Golf de Lésigny', url: LESIGNY, loop: 'Rouge', label: 'Lésigny · Rouge (par 3)' },
   { group: 'lesigny_Compact', url: './Courses/lesigny_Compact.geojson', label: 'Golf de Lésigny Compact' },
   { group: 'St Andrews', url: STANDREWS, loop: 'Old', label: 'St Andrews · Old' },
   { group: 'St Andrews', url: STANDREWS, loop: 'New Course', label: 'St Andrews · New' },
