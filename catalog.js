@@ -18,7 +18,12 @@ export const COURSES = [
   { group: 'Golf de Lésigny', url: LESIGNY, loop: 'Blanc', label: 'Lésigny · Blanc' },
   { group: 'Golf de Lésigny', url: LESIGNY, loop: 'Jaune', label: 'Lésigny · Jaune' },
   { group: 'Golf de Lésigny', url: LESIGNY, loop: 'Orange', label: 'Lésigny · Orange' },
-  { group: 'lesigny_Compact', url: './Courses/lesigny_Compact.geojson', label: 'Golf de Lésigny Compact' },
+  { group: 'Golf de Lésigny', url: './Courses/lesigny_Compact.geojson', loop: 'Rouge', label: 'Lésigny · Compact' },
+  { group: 'Golf Disneyland', url: './Courses/Disney.geojson', loop: 'Blanc', label: 'Disney · Blanc' },
+  { group: 'Golf Disneyland', url: './Courses/Disney.geojson', loop: 'Bleu', label: 'Disney · Bleu' },
+  { group: 'Golf Disneyland', url: './Courses/Disney.geojson', loop: 'Rouge', label: 'Disney · Rouge' },
+  { group: 'Golf de Torcy', url: './Courses/Torcy.geojson', label: 'Torcy' },
+  { group: 'Parc du Tremblay', url: './Courses/Parc_du_Tremblay.geojson', label: 'Parc du Tremblay (par 3)' },
   { group: 'St Andrews', url: STANDREWS, loop: 'Old', label: 'St Andrews · Old' },
   { group: 'St Andrews', url: STANDREWS, loop: 'New Course', label: 'St Andrews · New' },
   { group: 'St Andrews', url: STANDREWS, loop: 'Eden Course', label: 'St Andrews · Eden' },
@@ -30,7 +35,7 @@ export const COURSES = [
 
 // Retrouve le nom du parcours auquel appartient un tracé golf=hole
 export function getLoopName(props, url) {
-  const tag = props['golf:course:name'] || props['course:name'] || props['golf:hole:course'];
+  const tag = props['golf:course:name'] || props['course:name'] || props['golf:hole:course'] || props['golf:course'];
   if (tag) return tag;
   const name = props.name || '';
   if (url === PEBBLE) return name ? 'The Hay' : '';

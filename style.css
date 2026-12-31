@@ -277,9 +277,6 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   letter-spacing: 0.4px;
 }
 
-.add-player-row { display: flex; gap: 6px; align-items: center; }
-#new-player-name { flex: 1; font-size: 13px; padding: 8px 10px; background: #0c1610; }
-#btn-add-player { background: #10b981; border: none; color: #052015; font-weight: 800; padding: 8px 14px; }
 
 .player-list { display: flex; flex-direction: column; gap: 6px; }
 .player-row {
@@ -341,7 +338,6 @@ table.scorecard tr:last-child td { border-bottom: none; }
 /* Les tableaux gardent leur hauteur, la fenêtre défile */
 .modal-card > * { flex-shrink: 0; min-width: 0; }
 .modal-card { overflow-x: hidden; }
-#new-player-name { min-width: 0; }
 
 /* Saisie Trackman : cases + pavé numérique */
 [hidden] { display: none !important; }
@@ -374,7 +370,19 @@ table.rules-table { font-size: 14px; }
 #btn-scan { min-height: 44px; font-size: 13px; padding: 8px 12px; background: #1e3a5f; border-color: #3b82f6; }
 #scan-choice button { flex: 1; min-height: 46px; font-size: 14px; background: #1e3a5f; border-color: #3b82f6; }
 .aim-row { justify-content: space-between; }
-#shot-input, #new-player-name { font-size: 16px; }
+#shot-input, #player-name { font-size: 16px; }
+#player-name { padding: 10px 12px; background: #0c1610; }
+.editor-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#bag-count.over { color: #fca5a5; }
+#bag-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+#bag-list label {
+  display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 4px 10px;
+  font-size: 14px; border-radius: 9px; border: 1px solid #355843; background: #16261c; cursor: pointer;
+}
+#bag-list label:has(input:checked) { border-color: #10b981; background: #134e3a; }
+#bag-list input { width: 20px; height: 20px; accent-color: #10b981; flex-shrink: 0; }
+#editor-modal { z-index: 40; }
+#btn-new-player, #btn-editor-save { min-height: 44px; font-size: 14px; }
 .option-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .option-row input { width: 20px; height: 20px; accent-color: #10b981; }
 
@@ -392,3 +400,11 @@ table.rules-table { font-size: 14px; }
   #status { flex: 1 1 100%; text-align: left; white-space: normal; }
   .aim-controls button, #btn-line { min-height: 38px; }
 }
+
+/* iPhone : place pour l'encoche et la barre du bas */
+#top-bar { top: calc(8px + env(safe-area-inset-top)); left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); }
+#mid-hud { top: calc(56px + env(safe-area-inset-top)); left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); }
+#panel { bottom: calc(8px + env(safe-area-inset-bottom) * 0.6); left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); }
+.modal-backdrop { padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+.modal-card { max-height: 100%; }
+@media (max-width: 680px) { #mid-hud { top: calc(102px + env(safe-area-inset-top)); } }
