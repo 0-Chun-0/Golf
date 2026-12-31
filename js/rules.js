@@ -66,5 +66,6 @@ export function rulesHtml({ autoPutts, chipShot }) {
     <div class="section-title">Pénalités et arbres</div>
     <p>Eau ou hors-limites : +1 et tu rejoues du même endroit. Un arbre arrête la balle, sans pénalité.</p>
     <div class="section-title">Match-play (à deux)</div>
-    <p>Le plus petit score gagne le trou. « 2 up » veut dire deux trous d'avance. Le match est gagné quand l'avance dépasse le nombre de trous restants.</p>`;
+    <p>Le plus petit score gagne le trou. « 2 up » veut dire deux trous d'avance. Le match est gagné quand l'avance dépasse le nombre de trous restants.</p>
+    <p>Cartes des parcours : © les contributeurs d'OpenStreetMap.</p>`;
 }

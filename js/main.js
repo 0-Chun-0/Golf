@@ -7,6 +7,7 @@ import { PlayerManager, escapeHtml } from './players.js';
 import { COURSES } from './catalog.js';
 import { CLUBS, recordShot, clubStats, suggestClub, longestShot } from './clubs.js';
 import { CHIP_ZONE, CHIP_TARGET, chipResult, chipError, matchStatus, rulesHtml } from './rules.js';
+import { scanFile } from './scan.js';
 import { play, unlockSound, toggleSound, soundOn } from './sound.js';
 
 const GAME_KEY = 'golf3d_game_v1';
@@ -1064,6 +1065,18 @@ const shotEntry = (() => {
       lineInput.blur();
       select(null);
     },
+    // Remplit les cases lues sur une photo ; renvoie les noms des cases non lues
+    fill: found => {
+      if (lineMode()) document.getElementById('btn-line').click();
+      const missing = [];
+      ORDER.forEach(k => {
+        values[k] = found[k] || '';
+        els[k].classList.toggle('missing', !values[k]);
+        if (!values[k]) missing.push(els[k].querySelector('span').textContent);
+      });
+      select(null);
+      return missing;
+    },
     toggleLine: () => {
       const on = !lineMode();
       lineRow.hidden = !on;
@@ -1085,6 +1098,45 @@ function updateViewOffset() {
 document.getElementById('btn-club-tip').addEventListener('click', e => {
   document.getElementById('club-select').value = e.currentTarget.dataset.club;
 });
+// Lecture d'une photo de l'écran Trackman
+const scanChoice = document.getElementById('scan-choice');
+const scanBtn = document.getElementById('btn-scan');
+scanBtn.addEventListener('click', () => {
+  scanChoice.hidden = !scanChoice.hidden;
+  updateViewOffset();
+});
+['camera', 'gallery'].forEach(kind => {
+  const input = document.getElementById(`scan-${kind}`);
+  document.getElementById(`btn-scan-${kind}`).addEventListener('click', () => input.click());
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    scanChoice.hidden = true;
+    updateViewOffset();
+    scanBtn.disabled = true;
+    shotEntry.fill({}); // jamais d'anciens chiffres si la lecture échoue
+    setStatusRaw('Lecture de la photo...');
+    await new Promise(done => setTimeout(done, 60)); // laisse le message s'afficher
+    try {
+      const { values } = await scanFile(file);
+      if (!Object.keys(values).length) {
+        setStatusRaw("Écran non reconnu : cadre bien les cases blanches, de face et sans reflet");
+        return;
+      }
+      const missing = shotEntry.fill(values);
+      setStatusRaw(missing.length
+        ? `Non lu : ${missing.join(', ')}. Complète à la main, puis trace`
+        : 'Écran lu : vérifie les chiffres, puis trace le coup');
+    } catch (err) {
+      console.error(err);
+      setStatusRaw("Cette image n'a pas pu être ouverte");
+    } finally {
+      scanBtn.disabled = false;
+    }
+  });
+});
+
 const soundBtn = document.getElementById('btn-sound');
 const showSound = () => { soundBtn.textContent = soundOn() ? 'Son : activé' : 'Son : coupé'; };
 soundBtn.addEventListener('click', () => { toggleSound(); unlockSound(); showSound(); });

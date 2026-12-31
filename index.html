@@ -54,6 +54,13 @@
 
     <div id="chip-banner" hidden></div>
 
+    <div id="scan-choice" class="row" hidden>
+      <button id="btn-scan-camera">Prendre une photo</button>
+      <button id="btn-scan-gallery">Choisir une image</button>
+    </div>
+    <input type="file" id="scan-camera" accept="image/*" capture="environment" hidden />
+    <input type="file" id="scan-gallery" accept="image/*" hidden />
+
     <!-- Cases dans l'ordre de l'écran Trackman Range -->
     <div id="fields">
       <button class="field" data-field="carry"><span>Portée</span><b></b><i>m</i></button>
@@ -81,6 +88,7 @@
 
     <div class="row">
       <button id="btn-undo" disabled>↶ Annuler</button>
+      <button id="btn-scan">📷 Photo</button>
       <button id="btn-trace">Tracer le coup</button>
     </div>
     <div class="row aim-row">
