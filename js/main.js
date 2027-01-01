@@ -7,6 +7,7 @@ import { PlayerManager, escapeHtml } from './players.js';
 import { COURSES } from './catalog.js';
 import { CLUBS, DEFAULT_BAG, MAX_BAG, bagOf, recordShot, clubStats, suggestClub, longestShot } from './clubs.js';
 import { CHIP_ZONE, CHIP_TARGET, chipResult, chipError, matchStatus, rulesHtml } from './rules.js';
+import { saveRound, removeRound, historyHtml, roundCount, backupFile, csvFile, restore } from './history.js';
 import { scanFile } from './scan.js';
 import { play, unlockSound, toggleSound, soundOn } from './sound.js';
 
@@ -193,10 +194,12 @@ function plural(n, word) {
   return `${n} ${word}${n > 1 ? 's' : ''}`;
 }
 let undoStack = [];
+let roundIds = {}; // partie de l'historique en cours, par parcours
 
 // Sauvegarde de la partie : appelée quand aucune balle n'est en l'air
 function saveGame() {
   if (!course.currentHole) return;
+  syncHistory();
   try {
     localStorage.setItem(GAME_KEY, JSON.stringify({
       courseId: course.currentCourseUrl,
@@ -204,9 +207,61 @@ function saveGame() {
       autoPutts,
       chipShot,
       undo: undoStack.slice(-5),
+      rounds: roundIds,
       ...playerMgr.serialize()
     }));
   } catch (e) {}
+}
+
+// Recopie les scores du parcours affiché dans l'historique
+function syncHistory() {
+  const id = course.currentCourseUrl;
+  const players = playerMgr.players.map(p => ({
+    name: p.name,
+    scores: course.holes.map((_, i) => p.scoresByHole[course.getHoleKey(i)] ?? null)
+  }));
+  if (players.some(p => p.scores.some(s => s !== null))) {
+    roundIds[id] = saveRound(roundIds[id], {
+      courseId: id,
+      label: COURSES.find(c => c.id === id)?.label || 'Parcours',
+      holes: course.holes.map((h, i) => ({ ref: h.ref || i + 1, par: h.par || 0 })),
+      players
+    });
+  } else if (roundIds[id]) {
+    removeRound(roundIds[id]); // dernier score annulé
+    delete roundIds[id];
+  }
+}
+
+const holePlayed = i => playerMgr.players.some(p => p.scoresByHole[course.getHoleKey(i)] !== undefined);
+const roundComplete = () => course.holes.length > 0 &&
+  course.holes.every((_, i) => playerMgr.players.every(p => p.scoresByHole[course.getHoleKey(i)] !== undefined));
+
+// Oublie les scores du parcours affiché ; la partie reste dans l'historique
+function startNewRound() {
+  playerMgr.players.forEach(p => course.holes.forEach((_, i) => { delete p.scoresByHole[course.getHoleKey(i)]; }));
+  delete roundIds[course.currentCourseUrl];
+}
+
+// Demande confirmation si des coups du trou en cours seraient perdus
+function canLeaveHole() {
+  if (anim) return false;
+  const pending = playerMgr.players.some(p => p.strokes > 0) && playerMgr.players.some(p => !p.finished);
+  return !pending || confirm("Ce trou n'est pas terminé : les coups déjà joués seront perdus. Continuer ?");
+}
+
+// Change de trou sans jamais effacer un score par surprise
+function goToHole(index) {
+  const same = index === course.currentHoleIdx;
+  let ok = canLeaveHole();
+  if (ok && !same && roundComplete()) {
+    ok = confirm("Parcours terminé, la partie est gardée dans l'historique. Commencer une nouvelle partie ?");
+    if (ok) startNewRound();
+  } else if (ok && holePlayed(index) && !(same && playerMgr.players.some(p => !p.finished))) {
+    ok = confirm('Ce trou est déjà joué. Le rejouer effacera son score. Continuer ?');
+  }
+  if (ok) selectHole(index, true);
+  else document.getElementById('hole-select').value = String(course.currentHoleIdx);
 }
 
 function readSavedGame() {
@@ -254,6 +309,7 @@ function closeModals() {
   document.getElementById('players-modal').classList.remove('open');
   document.getElementById('summary-modal').classList.remove('open');
   document.getElementById('rules-modal').classList.remove('open');
+  document.getElementById('history-modal').classList.remove('open');
 }
 
 function syncVisuals() {
@@ -306,7 +362,10 @@ async function loadCourse(courseId, saved = null) {
       selectHole(saved.holeIdx, false);
       if (playerMgr.players.every(p => p.finished)) showHoleSummary();
     } else {
-      selectHole(0, true);
+      // Reprend le parcours au premier trou non joué, ou repart de zéro s'il est terminé
+      if (roundComplete()) startNewRound();
+      const todo = holes.findIndex((_, i) => !holePlayed(i));
+      selectHole(todo < 0 ? 0 : todo, true);
     }
   } catch (err) {
     console.error(err);
@@ -905,6 +964,8 @@ function refreshPlayersModal() {
       },
       onEdit: idx => openEditor(playerMgr.players[idx]),
       onDelete: () => {
+        // Sans ce joueur il ne reste aucun score : la partie reste telle quelle dans l'historique
+        if (!playerMgr.players.some(p => Object.keys(p.scoresByHole).length)) roundIds = {};
         undoStack = [];
         refreshUndoButton();
         saveGame();
@@ -1208,14 +1269,18 @@ document.getElementById('btn-rules').addEventListener('click', () => {
 document.getElementById('btn-close-rules').addEventListener('click', closeModals);
 document.getElementById('rules-modal').addEventListener('click', e => { if (e.target.id === 'rules-modal') closeModals(); });
 document.getElementById('btn-new-game').addEventListener('click', () => {
-  if (!confirm('Effacer tous les scores et recommencer au premier trou ?')) return;
+  if (anim || !confirm("Commencer une nouvelle partie au premier trou ? Les trous terminés restent dans l'historique.")) return;
   playerMgr.players.forEach(p => { p.scoresByHole = {}; });
+  roundIds = {};
   closeModals();
   selectHole(0, true);
 });
 
-document.getElementById('course-select').addEventListener('change', e => loadCourse(e.target.value));
-document.getElementById('hole-select').addEventListener('change', e => selectHole(parseInt(e.target.value, 10), true));
+document.getElementById('course-select').addEventListener('change', e => {
+  if (canLeaveHole()) loadCourse(e.target.value);
+  else e.target.value = course.currentCourseUrl;
+});
+document.getElementById('hole-select').addEventListener('change', e => goToHole(parseInt(e.target.value, 10)));
 document.getElementById('btn-trace').addEventListener('click', traceShot);
 document.getElementById('shot-input').addEventListener('keydown', e => { if (e.key === 'Enter') traceShot(); });
 
@@ -1255,7 +1320,56 @@ document.getElementById('btn-cam').addEventListener('click', e => {
   e.target.textContent = isOverviewCam ? 'Vue joueur' : 'Vue haute';
   updateAimAndCamera(true);
 });
-document.getElementById('btn-reset').addEventListener('click', () => selectHole(course.currentHoleIdx, true));
+document.getElementById('btn-reset').addEventListener('click', () => goToHole(course.currentHoleIdx));
+
+// Historique
+function renderHistory(status = '') {
+  const body = document.getElementById('history-body');
+  const open = new Set([...body.querySelectorAll('details[open]')].map(d => d.dataset.id));
+  body.innerHTML = historyHtml(open);
+  document.getElementById('history-status').textContent = status;
+  document.getElementById('btn-backup').disabled = document.getElementById('btn-csv').disabled = !roundCount();
+}
+
+async function shareFile(file) {
+  if (/; wv\)/.test(navigator.userAgent)) {
+    return renderHistory("L'export ne fonctionne pas dans l'APK. Installe le jeu depuis Chrome pour en profiter.");
+  }
+  // Sur téléphone : feuille de partage (Fichiers, Mail, WhatsApp...). Sur ordinateur : téléchargement.
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = file.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+
+document.getElementById('btn-history').addEventListener('click', () => {
+  renderHistory();
+  document.getElementById('history-modal').classList.add('open');
+});
+document.getElementById('btn-close-history').addEventListener('click', closeModals);
+document.getElementById('history-modal').addEventListener('click', e => { if (e.target.id === 'history-modal') closeModals(); });
+document.getElementById('history-body').addEventListener('click', e => {
+  const id = e.target.dataset.remove;
+  if (!id) return;
+  if (Object.values(roundIds).includes(id)) return renderHistory('Cette partie est en cours : touche d\'abord « Nouvelle partie » dans Joueurs.');
+  if (!confirm('Supprimer définitivement cette partie ?')) return;
+  removeRound(id);
+  renderHistory('Partie supprimée.');
+});
+document.getElementById('btn-backup').addEventListener('click', () => shareFile(backupFile()));
+document.getElementById('btn-csv').addEventListener('click', () => shareFile(csvFile()));
+document.getElementById('btn-restore').addEventListener('click', () => document.getElementById('restore-file').click());
+document.getElementById('restore-file').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const n = restore(await file.text());
+  e.target.value = '';
+  renderHistory(n === null ? "Ce fichier n'est pas une sauvegarde du jeu." : n ? `${n} partie${n > 1 ? 's' : ''} ajoutée${n > 1 ? 's' : ''}.` : 'Toutes ces parties étaient déjà là.');
+});
 
 document.getElementById('btn-players').addEventListener('click', () => {
   refreshPlayersModal();
@@ -1276,7 +1390,7 @@ document.getElementById('players-modal').addEventListener('click', e => { if (e.
 document.getElementById('btn-close-summary').addEventListener('click', closeModals);
 document.getElementById('btn-replay-hole').addEventListener('click', () => selectHole(course.currentHoleIdx, true));
 document.getElementById('btn-next-hole').addEventListener('click', () => {
-  if (course.currentHoleIdx + 1 < course.holes.length) selectHole(course.currentHoleIdx + 1, true);
+  if (course.currentHoleIdx + 1 < course.holes.length) goToHole(course.currentHoleIdx + 1);
 });
 document.getElementById('summary-modal').addEventListener('click', e => { if (e.target.id === 'summary-modal') closeModals(); });
 
@@ -1481,6 +1595,7 @@ const savedGame = readSavedGame();
 if (savedGame) {
   autoPutts = savedGame.autoPutts !== false;
   chipShot = savedGame.chipShot !== false;
+  if (savedGame.rounds && typeof savedGame.rounds === 'object') roundIds = { ...savedGame.rounds };
 }
 document.getElementById('opt-chip').checked = chipShot;
 document.getElementById('opt-putts').checked = autoPutts;

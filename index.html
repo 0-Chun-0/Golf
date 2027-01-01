@@ -45,6 +45,7 @@
     <div id="view-tools">
       <button id="btn-cam" class="btn-small">Vue haute</button>
       <button id="btn-isolate" class="btn-small btn-toggle active">Trou seul</button>
+      <button id="btn-history" class="btn-small">Historique</button>
       <button id="btn-rules" class="btn-small">Règles</button>
       <button id="btn-reset" class="btn-small">Reset</button>
     </div>
@@ -135,7 +136,7 @@
       <div class="section-title">Carte de score (parcours en cours)</div>
       <div id="match-status" class="match-status" hidden></div>
       <div id="scorecard-wrap" class="scorecard-wrap"></div>
-      <div class="modal-actions"><button id="btn-new-game" class="btn-small">Nouvelle partie (efface les scores)</button></div>
+      <div class="modal-actions"><button id="btn-new-game" class="btn-small">Nouvelle partie</button></div>
     </div>
   </div>
 
@@ -153,6 +154,26 @@
       </div>
       <div id="bag-list"></div>
       <button id="btn-editor-save" class="btn-primary">Enregistrer</button>
+    </div>
+  </div>
+
+  <!-- Modale Historique -->
+  <div id="history-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Historique</h2>
+        <button id="btn-close-history" class="btn-small">Fermer</button>
+      </div>
+      <div id="history-body"></div>
+      <div class="section-title">Copie de sécurité</div>
+      <div class="modal-sub">Sauvegarde le fichier, puis restaure-le sur un autre téléphone pour y retrouver tes parties.</div>
+      <div class="backup-actions">
+        <button id="btn-backup" class="btn-small">Sauvegarder</button>
+        <button id="btn-restore" class="btn-small">Restaurer</button>
+        <button id="btn-csv" class="btn-small">Excel (.csv)</button>
+      </div>
+      <input type="file" id="restore-file" accept=".json,application/json" hidden />
+      <div id="history-status" role="status"></div>
     </div>
   </div>
 

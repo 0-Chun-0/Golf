@@ -4,7 +4,7 @@ const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.187.0/';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png',
   'js/main.js', 'js/catalog.js', 'js/clubs.js', 'js/courses.js', 'js/physics.js', 'js/players.js',
-  'js/rules.js', 'js/scan.js', 'js/scan-templates.js', 'js/sound.js', 'js/textures.js',
+  'js/rules.js', 'js/history.js', 'js/scan.js', 'js/scan-templates.js', 'js/sound.js', 'js/textures.js',
   THREE_URL + 'build/three.module.js', THREE_URL + 'build/three.core.js',
   THREE_URL + 'examples/jsm/controls/OrbitControls.js'
 ];

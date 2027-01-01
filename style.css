@@ -363,6 +363,17 @@ table.scorecard tr:last-child td { border-bottom: none; }
 .match-status { background: #14532d; color: #fef08a; font-size: 15px; font-weight: 700; padding: 9px 12px; border-radius: 10px; text-align: center; }
 #rules-body { display: flex; flex-direction: column; gap: 9px; font-size: 14px; line-height: 1.45; color: #e2e8f0; }
 #rules-body .section-title { margin-top: 5px; }
+#history-body { display: flex; flex-direction: column; gap: 9px; font-size: 14px; line-height: 1.45; }
+#history-body > * { flex-shrink: 0; min-width: 0; }
+.round { border: 1px solid #355843; border-radius: 11px; background: #16261c; }
+.round summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none; }
+.round summary::-webkit-details-marker { display: none; }
+.round small { display: block; color: #cbd5e1; font-size: 12px; }
+.round-scores { text-align: right; font-size: 13px; }
+.round > *:not(summary) { margin: 0 12px 10px; }
+.backup-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.backup-actions button { min-height: 44px; }
+#history-status:not(:empty) { background: #134e3a; border-radius: 9px; padding: 8px 12px; font-size: 14px; }
 table.rules-table { font-size: 14px; }
 
 #btn-trace { flex: 1; min-height: 44px; }
