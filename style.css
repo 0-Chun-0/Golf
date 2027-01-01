@@ -373,6 +373,14 @@ table.scorecard tr:last-child td { border-bottom: none; }
 .round > *:not(summary) { margin: 0 12px 10px; }
 .backup-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .backup-actions button { min-height: 44px; }
+#news-modal { z-index: 50; }
+#news-body { font-size: 15px; line-height: 1.5; color: #e2e8f0; }
+#news-body ul { margin: 4px 0 14px; padding-left: 20px; }
+#news-body li { margin-bottom: 5px; }
+#btn-close-news, #btn-news { min-height: 44px; }
+#update-banner { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #fde047; color: #1c1917; border-radius: 10px; font-size: 14px; font-weight: 700; }
+#update-banner span { flex: 1; }
+#update-banner button { min-height: 42px; }
 #history-status:not(:empty) { background: #134e3a; border-radius: 9px; padding: 8px 12px; font-size: 14px; }
 table.rules-table { font-size: 14px; }
 

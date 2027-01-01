@@ -53,6 +53,13 @@
 
   <!-- Panneau de contrôle Trackman -->
   <div id="panel">
+    <!-- Nouvelle version disponible pendant que le jeu est ouvert -->
+    <div id="update-banner" role="status" hidden>
+      <span>Une mise à jour est disponible.</span>
+      <button id="btn-update" class="btn-small">Mettre à jour</button>
+      <button id="btn-update-later" class="btn-small">Plus tard</button>
+    </div>
+
     <div id="turn-line">
       <div id="active-turn-badge">
         <span class="p-dot" id="turn-dot"></span>
@@ -157,6 +164,15 @@
     </div>
   </div>
 
+  <!-- Nouveautés après une mise à jour -->
+  <div id="news-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header"><h2 id="news-title">Mise à jour</h2></div>
+      <div id="news-body"></div>
+      <button id="btn-close-news" class="btn-primary">OK</button>
+    </div>
+  </div>
+
   <!-- Modale Historique -->
   <div id="history-modal" class="modal-backdrop">
     <div class="modal-card">
@@ -185,6 +201,7 @@
         <button id="btn-close-rules" class="btn-small">Fermer</button>
       </div>
       <div id="rules-body"></div>
+      <button id="btn-news" class="btn-small">Nouveautés</button>
       <div id="offline-status" class="modal-sub"></div>
     </div>
   </div>

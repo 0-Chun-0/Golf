@@ -4,7 +4,7 @@ const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.187.0/';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png',
   'js/main.js', 'js/catalog.js', 'js/clubs.js', 'js/courses.js', 'js/physics.js', 'js/players.js',
-  'js/rules.js', 'js/history.js', 'js/scan.js', 'js/scan-templates.js', 'js/sound.js', 'js/textures.js',
+  'js/rules.js', 'js/history.js', 'js/news.js', 'js/scan.js', 'js/scan-templates.js', 'js/sound.js', 'js/textures.js',
   THREE_URL + 'build/three.module.js', THREE_URL + 'build/three.core.js',
   THREE_URL + 'examples/jsm/controls/OrbitControls.js'
 ];
@@ -42,6 +42,7 @@ self.addEventListener('fetch', e => {
   const own = req.url.startsWith(self.registration.scope);
   const lib = req.url.startsWith(THREE_URL);
   if (!own && !lib) return;
+  if (req.url.includes('?en-ligne=')) return; // vérification de version : toujours en direct
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const saved = await cache.match(req, { ignoreSearch: true });

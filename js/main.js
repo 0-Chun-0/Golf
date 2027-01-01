@@ -8,6 +8,7 @@ import { COURSES } from './catalog.js';
 import { CLUBS, DEFAULT_BAG, MAX_BAG, bagOf, recordShot, clubStats, suggestClub, longestShot } from './clubs.js';
 import { CHIP_ZONE, CHIP_TARGET, chipResult, chipError, matchStatus, rulesHtml } from './rules.js';
 import { saveRound, removeRound, historyHtml, roundCount, backupFile, csvFile, restore } from './history.js';
+import { NEWS, VERSION, newsHtml, unseenNews, markSeen, onlineVersion } from './news.js';
 import { scanFile } from './scan.js';
 import { play, unlockSound, toggleSound, soundOn } from './sound.js';
 
@@ -1601,8 +1602,53 @@ document.getElementById('opt-chip').checked = chipShot;
 document.getElementById('opt-putts').checked = autoPutts;
 playerMgr.init(savedGame?.players);
 updateViewOffset();
-loadCourse(savedGame?.courseId || COURSES[0].id, savedGame);
+const firstLoad = loadCourse(savedGame?.courseId || COURSES[0].id, savedGame);
 animate();
+
+// Nouveautés, une fois le parcours affiché
+function showNews(list, title) {
+  document.getElementById('news-title').textContent = title;
+  document.getElementById('news-body').innerHTML = newsHtml(list);
+  document.getElementById('news-modal').classList.add('open');
+}
+document.getElementById('btn-close-news').addEventListener('click', () => {
+  document.getElementById('news-modal').classList.remove('open');
+  markSeen();
+});
+document.getElementById('btn-news').addEventListener('click', () => showNews(NEWS, 'Nouveautés'));
+firstLoad.then(() => {
+  const fresh = unseenNews(!!savedGame);
+  if (fresh.length) showNews(fresh, 'Le jeu a été mis à jour');
+  else markSeen();
+});
+
+// Nouvelle version mise en ligne pendant que le jeu est ouvert ou resté en arrière-plan
+const updateBanner = document.getElementById('update-banner');
+let lastCheck = 0;
+let postponed = 0;
+async function checkUpdate() {
+  if (document.hidden || Date.now() - lastCheck < 60000) return;
+  lastCheck = Date.now();
+  const v = await onlineVersion();
+  if (v && v > VERSION && v !== postponed) {
+    updateBanner.dataset.version = v;
+    updateBanner.hidden = false;
+    updateViewOffset();
+  }
+}
+document.addEventListener('visibilitychange', checkUpdate);
+setInterval(checkUpdate, 15 * 60000);
+setTimeout(checkUpdate, 4000);
+document.getElementById('btn-update').addEventListener('click', () => {
+  if (anim) return setStatusRaw("Attends l'arrêt de la balle, puis touche « Mettre à jour »");
+  saveGame();
+  location.reload();
+});
+document.getElementById('btn-update-later').addEventListener('click', () => {
+  postponed = Number(updateBanner.dataset.version);
+  updateBanner.hidden = true;
+  updateViewOffset();
+});
 
 // Jeu sans réseau : le téléphone garde une copie du jeu et des parcours
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
