@@ -5,6 +5,15 @@
 // Chaque phrase est entre guillemets "..." et se termine par une virgule.
 export const NEWS = [
   {
+    version: 4,
+    date: '1er janvier 2027',
+    items: [
+      "Nouveaux parcours français : Chantilly, Fontainebleau, Les Bordes, Morfontaine et Ozoir-la-Ferrière.",
+      "Nouveaux parcours américains : Augusta et Cypress Point.",
+      "Les noms des parcours commencent par le pays : FR_, US_ ou SCO_ (Écosse).",
+    ],
+  },
+  {
     version: 3,
     date: '1er janvier 2027',
     items: [

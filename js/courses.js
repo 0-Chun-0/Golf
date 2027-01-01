@@ -858,6 +858,7 @@ export class CourseManager {
           if (!pointInPoly(tx, tz, forest)) continue;
           const approxD = distToPolyline(tx, tz, hole.polyline);
           if (approxD > 165) continue;
+          if (approxD < 8) continue; // position inventée : on laisse la ligne de jeu dégagée
           forestCandidates.push({ tx, tz, leafType: forest.leafType, approxD });
         }
       }

@@ -1,6 +1,7 @@
 // Historique des parties, gardé dans le téléphone
 import { matchStatus } from './rules.js';
 import { escapeHtml } from './players.js';
+import { COURSES } from './catalog.js';
 
 const KEY = 'golf3d_history_v1';
 const MAX_ROUNDS = 400;
@@ -63,6 +64,9 @@ export function removeRound(id) {
   store();
 }
 
+// Nom actuel du parcours, même s'il a été renommé depuis la partie
+const courseName = r => COURSES.find(c => c.id === r.courseId)?.label || r.label;
+
 // ---------- Calculs ----------
 const played = p => p.scores.filter(s => s !== null).length;
 const isFull = (r, p) => played(p) === r.holes.length;
@@ -91,7 +95,7 @@ function records() {
     if (!isFull(r, p)) continue;
     const k = `${r.courseId}|${p.name.toLowerCase()}`, t = total(r, p);
     const b = best.get(k);
-    if (!b) best.set(k, { label: r.label, name: p.name, ...t, start: r.start, count: 1 });
+    if (!b) best.set(k, { label: courseName(r), name: p.name, ...t, start: r.start, count: 1 });
     else {
       b.count++;
       if (t.strokes < b.strokes) Object.assign(b, t, { start: r.start });
@@ -113,7 +117,7 @@ export function historyHtml(openIds = new Set()) {
     const m = match(r);
     return `<details class="round" data-id="${escapeHtml(r.id)}" ${openIds.has(r.id) ? 'open' : ''}>
       <summary>
-        <span><b>${escapeHtml(r.label)}</b><small>${day(r.start)} · ${done}/${r.holes.length} trous</small></span>
+        <span><b>${escapeHtml(courseName(r))}</b><small>${day(r.start)} · ${done}/${r.holes.length} trous</small></span>
         <span class="round-scores">${r.players.map(p => { const t = total(r, p); return played(p) ? `${escapeHtml(p.name)} <b>${t.strokes}</b> (${t.diff})` : `${escapeHtml(p.name)} –`; }).join('<br>')}</span>
       </summary>
       ${m ? `<div class="match-status">${escapeHtml(m)}</div>` : ''}
@@ -139,7 +143,7 @@ export function csvFile() {
   const cell = v => `"${String(v).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`;
   const rows = [['Date', 'Parcours', 'Trou', 'Par', 'Joueur', 'Coups'].map(cell).join(';')];
   for (const r of rounds) for (const p of r.players) p.scores.forEach((s, i) => {
-    if (s !== null) rows.push([cell(new Date(r.start).toLocaleDateString('fr-FR')), cell(r.label), r.holes[i].ref, r.holes[i].par, cell(p.name), s].join(';'));
+    if (s !== null) rows.push([cell(new Date(r.start).toLocaleDateString('fr-FR')), cell(courseName(r)), r.holes[i].ref, r.holes[i].par, cell(p.name), s].join(';'));
   });
   return new File(['\ufeff' + rows.join('\r\n')], `golf3d-scores-${stamp()}.csv`, { type: 'text/csv' });
 }
