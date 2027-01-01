@@ -5,6 +5,13 @@
 // Chaque phrase est entre guillemets "..." et se termine par une virgule.
 export const NEWS = [
   {
+    version: 5,
+    date: '1er janvier 2027',
+    items: [
+      "Trois nouveaux parcours américains : Poppy Hills, Spanish Bay et Spyglass Hill.",
+    ],
+  },
+  {
     version: 4,
     date: '1er janvier 2027',
     items: [
